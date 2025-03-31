@@ -30,11 +30,70 @@ regfile(uint8_t src1, uint8_t src2, uint8_t dst, uint64_t val_w,
         bool w_enable,
         uint64_t *val_a, uint64_t *val_b) {
     // Student TODO
+    if (w_enable) {
+        if (dst < 31) {
+            guest.proc->GPR[dst] = val_w;
+        } else if (dst == 31) {
+            guest.proc->SP = val_w;
+        }
+    }
+    
+    if (src1 < 31) {
+        *val_a = guest.proc->GPR[src1];
+    } else if (src1 == 31) {
+        *val_a = guest.proc->SP;
+    } else {
+        *val_a = 0;
+    }
+
+    if (src2 < 31) {
+        *val_b = guest.proc->GPR[src2];
+    } else if (src2 == 31) {
+        *val_b = guest.proc->SP;
+    } else {
+        *val_b = 0;
+    }
 }
 
 static bool 
 cond_holds(cond_t cond, uint8_t flags) {
-    // Student TODO
+    switch (cond) {
+        case C_EQ:
+            return GET_ZF(flags);
+        case C_NE:
+        return !GET_ZF(flags);
+        case C_CS:
+            return GET_CF(flags);
+        case C_CC:
+            return !GET_CF(flags);
+        case C_MI:
+            return GET_NF(flags);
+        case C_PL:
+            return !GET_NF(flags);
+        case C_VS:
+            return GET_VF(flags);
+        case C_VC:
+        return !GET_VF(flags);
+        case C_HI:
+            return GET_CF(flags) && GET_ZF(flags);
+        case C_LS:
+            return !(GET_CF(flags) && GET_ZF(flags));
+        case C_GE:
+            return (GET_NF(flags) == flags && GET_VF(flags));
+        case C_LT:
+            return !(GET_NF(flags) == GET_VF(flags));
+        case C_GT:
+            return GET_ZF(flags) == 0 && GET_NF(flags) == GET_VF(flags);
+        case C_LE:
+            return !(GET_ZF(flags) == 0 && GET_NF(flags) == GET_VF(flags));
+        case C_AL:
+            return true;
+        case C_NV:
+            return true;
+        default:
+            return false;
+    }
+
 }
 
 comb_logic_t 
@@ -42,6 +101,7 @@ alu(uint64_t alu_vala, uint64_t alu_valb, uint8_t alu_valhw, alu_op_t ALUop, boo
     uint64_t *val_e, bool *cond_val, uint8_t *nzcv) {
     uint64_t res = 0xFEEDFACEDEADBEEF;  // To make it easier to detect errors.
     // Student TODO
+    
 }
 
 comb_logic_t 
