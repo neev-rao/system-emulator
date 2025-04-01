@@ -73,7 +73,7 @@ cond_holds(cond_t cond, uint8_t flags) {
         case C_VS:
             return GET_VF(flags);
         case C_VC:
-        return !GET_VF(flags);
+            return !GET_VF(flags);
         case C_HI:
             return GET_CF(flags) && GET_ZF(flags);
         case C_LS:
@@ -101,7 +101,71 @@ alu(uint64_t alu_vala, uint64_t alu_valb, uint8_t alu_valhw, alu_op_t ALUop, boo
     uint64_t *val_e, bool *cond_val, uint8_t *nzcv) {
     uint64_t res = 0xFEEDFACEDEADBEEF;  // To make it easier to detect errors.
     // Student TODO
-    
+    switch (ALUop) {
+        case PLUS_OP:
+            *val_e = alu_vala + alu_valb;
+            break;
+        case MINUS_OP:
+            *val_e = alu_vala - alu_valb;
+            break;
+        case INV_OP:
+            *val_e = alu_vala | (~alu_valb);
+            break;
+        case OR_OP:
+            *val_e = alu_vala | alu_valb;
+            break;
+        case EOR_OP:
+            *val_e = alu_vala ^ alu_valb;
+            break;
+        case AND_OP:
+            *val_e = alu_vala & alu_valb;
+            break;
+        case MOV_OP:
+            *val_e = alu_vala | (alu_valb << alu_valhw);
+            break;
+        case LSL_OP:
+            *val_e = alu_vala << (alu_valb & 0x3FUL);
+            break;
+        case LSR_OP:
+            *val_e = alu_vala >> (alu_valb & 0x3FUL);
+            break;  
+        case ASR_OP:
+            *val_e = (uint64_t) ((int64_t) alu_vala >> (alu_valb & 0x3FUL));
+            break;  
+        case PASS_A_OP:
+            *val_e = alu_vala;
+            break;
+    }
+
+    if (set_flags) {
+        int8_t n = 0;
+        int8_t z = 0;
+        int8_t c = 0;
+        int8_t v = 0;
+        if (*val_e >> 63 == 1) {
+            n = 1;
+        }
+        if (*val_e == 0) {
+            z = 1;
+        }
+        uint64_t temp_b = alu_valb;
+        if (ALUop == MINUS_OP) {
+            temp_b = ~temp_b + 1;
+        }
+        if (ALUop == MINUS_OP || ALUop == PLUS_OP) {
+            if (((alu_vala >> 63 == 1 || temp_b >> 63 == 1) && *val_e >> 63 == 0) ||
+                    ((alu_vala >> 63 == 1 && temp_b >> 63 == 1) && *val_e >> 63 == 1)) {
+                c = 1;
+            }
+            // for add, if at least one number's msb is 1, and the 
+            // msb for val_e is a 0, then there was a carry or if both val_a 
+            // and val_b's msbs are both 1 and the val_e msb is a 1
+            v = c ^ ((((alu_vala << 1) >> 63 == 1 || (temp_b << 1) >> 63 == 1) && (*val_e << 1) >> 63 == 0) ||
+                    (((alu_vala << 1) >> 63 == 1 && (temp_b << 1) >> 63 == 1) && (*val_e << 1) >> 63 == 1));
+        }
+        *nzcv = PACK_CC(n,z,c,v);
+        *cond_val = cond_holds(cond, *nzcv);
+    }
 }
 
 comb_logic_t 
