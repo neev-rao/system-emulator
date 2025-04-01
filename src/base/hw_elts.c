@@ -75,11 +75,11 @@ cond_holds(cond_t cond, uint8_t flags) {
         case C_VC:
             return !GET_VF(flags);
         case C_HI:
-            return GET_CF(flags) && GET_ZF(flags);
+            return GET_CF(flags) && GET_ZF(flags) == 0;
         case C_LS:
-            return !(GET_CF(flags) && GET_ZF(flags));
+            return !(GET_CF(flags) && GET_ZF(flags) == 0);
         case C_GE:
-            return (GET_NF(flags) == flags && GET_VF(flags));
+            return (GET_NF(flags) == GET_VF(flags));
         case C_LT:
             return !(GET_NF(flags) == GET_VF(flags));
         case C_GT:
@@ -157,15 +157,12 @@ alu(uint64_t alu_vala, uint64_t alu_valb, uint8_t alu_valhw, alu_op_t ALUop, boo
                     ((alu_vala >> 63 == 1 && temp_b >> 63 == 1) && *val_e >> 63 == 1)) {
                 c = 1;
             }
-            // for add, if at least one number's msb is 1, and the 
-            // msb for val_e is a 0, then there was a carry or if both val_a 
-            // and val_b's msbs are both 1 and the val_e msb is a 1
             v = c ^ ((((alu_vala << 1) >> 63 == 1 || (temp_b << 1) >> 63 == 1) && (*val_e << 1) >> 63 == 0) ||
                     (((alu_vala << 1) >> 63 == 1 && (temp_b << 1) >> 63 == 1) && (*val_e << 1) >> 63 == 1));
         }
         *nzcv = PACK_CC(n,z,c,v);
-        *cond_val = cond_holds(cond, *nzcv);
     }
+    *cond_val = cond_holds(cond, *nzcv);
 }
 
 comb_logic_t 
