@@ -151,7 +151,7 @@ comb_logic_t fetch_instr(f_instr_impl_t *in, d_instr_impl_t *out) {
   predict_PC(current_PC, *insnbits, op, &(in->pred_PC), seq_succ);
   
   select_PC(in->pred_PC, D_in->op, X_in->val_a, X_in->seq_succ_PC, M_in->op, M_in->cond_holds,
-              *seq_succ, current_PC);
+              *seq_succ, &current_PC);
 
   /*
    * Students: This case is for generating HLT instructions

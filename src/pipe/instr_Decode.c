@@ -40,6 +40,23 @@
 											 m_ctl_sigs_t *M_sigs,
 											 w_ctl_sigs_t *W_sigs) {
 	// Student TODO
+	D_sigs->src2_sel = !(op == OP_ADDS_RR || op == OP_SUBS_RR || op == OP_MVN
+		|| op == OP_ORR_RR || op == OP_EOR_RR || op == OP_ANDS_RR);
+
+	X_sigs->set_flags = (op == OP_ADDS_RR || op == OP_SUBS_RR || op == OP_ANDS_RR);
+	X_sigs->valb_sel = (op == OP_ADDS_RR || op == OP_SUBS_RR || op == OP_MVN
+		|| op == OP_ORR_RR || op == OP_EOR_RR || op == OP_ANDS_RR);
+
+	M_sigs->dmem_read = (op == OP_LDUR);
+	M_sigs->dmem_write = (op == OP_STUR);
+
+	W_sigs->dst_sel = (op == OP_BL);
+	W_sigs->wval_sel = (op == OP_LDUR);
+	W_sigs->w_enable = (op == OP_LDUR || op == OP_MOVK || op == OP_MOVZ || op == OP_ADRP
+		|| op == OP_ADD_RI || op == OP_ADDS_RR || op == OP_SUB_RI || 
+		op == OP_SUBS_RR || op == OP_MVN || op == OP_ORR_RR || 
+		op == OP_EOR_RR || op == OP_ANDS_RR || op == OP_LSL ||
+		op == OP_LSR || op == OP_ASR);
  }
  
  /*
@@ -50,6 +67,28 @@
  static comb_logic_t extract_immval(uint32_t insnbits, opcode_t op,
 										int64_t *imm) {
 	// Student TODO
+	// HAS 14 instructions, not 12 - so might cause errors later on
+	if (op == OP_LDUR || op == OP_STUR) {
+		// M
+		*imm = bitfield_s64(insnbits, 12, 9);
+	} else if (op == OP_MOVK || op == OP_MOVZ) {
+		// I1
+		*imm = bitfield_u32(insnbits, 5, 16);
+	} else if (op == OP_ADRP) {
+		// I2
+		*imm = bitfield_s64(insnbits, 5, 19);
+	} else if (op == OP_ADD_RI || op == OP_SUB_RI || op == OP_LSL || op == OP_LSR || op == OP_ASR) {
+		// RI
+		*imm = bitfield_u32(insnbits, 10, 12);
+	} else if (op == OP_B || op == OP_BL) {
+		// B1
+		*imm = bitfield_s64(insnbits, 0, 26);
+	} else if (op == OP_B_COND) {
+		// B2
+		*imm = bitfield_s64(insnbits, 5, 19);
+	} else {
+		*imm = 0;
+	}
  }
  
  /*
@@ -60,6 +99,52 @@
 	*/
  static comb_logic_t decide_alu_op(opcode_t op, alu_op_t *ALU_op) {
 	// Student TODO
+	switch (op) {
+		case OP_ADD_RI:
+		case OP_ADRP:
+		case OP_LDUR:
+		case OP_STUR:
+		case OP_B:
+		case OP_B_COND:
+		case OP_BL:
+		case OP_RET:
+		case OP_ADDS_RR:
+			*ALU_op = PLUS_OP;
+			break;
+		case OP_SUB_RI:
+		case OP_SUBS_RR:
+			*ALU_op = MINUS_OP;
+			break;
+		case OP_MOVK:
+		case OP_MOVZ:
+			*ALU_op = MOV_OP;
+			break;
+		case OP_MVN:
+			*ALU_op = INV_OP;
+			break;
+		case OP_ORR_RR:
+			*ALU_op = OR_OP;
+			break;
+		case OP_EOR_RR:
+			*ALU_op = EOR_OP;
+			break;
+		case OP_ANDS_RR:
+			*ALU_op = AND_OP;
+			break;
+		case OP_LSL:
+			*ALU_op = LSL_OP;
+			break;
+		case OP_LSR:
+			*ALU_op = LSR_OP;
+			break;
+		case OP_ASR:
+			*ALU_op = ASR_OP;
+			break;
+		default:
+			// OP_NOP
+			// OP_HLT
+			*ALU_op = PASS_A_OP;
+	}
  }
  
  /*
@@ -71,15 +156,48 @@
  
  comb_logic_t copy_m_ctl_sigs(m_ctl_sigs_t *dest, m_ctl_sigs_t *src) {
 	// Student TODO
+	dest->dmem_read = src->dmem_read;
+	dest->dmem_write = src->dmem_write;
  }
  
  comb_logic_t copy_w_ctl_sigs(w_ctl_sigs_t *dest, w_ctl_sigs_t *src) {
 	// Student TODO
+	dest->dst_sel = src->dst_sel;
+	dest->wval_sel = src->wval_sel;
+	dest->w_enable = src->w_enable;
  }
  
  comb_logic_t extract_regs(uint32_t insnbits, opcode_t op, uint8_t *src1,
 							 uint8_t *src2, uint8_t *dst) {
 	// Student TODO
+	// should stur be here?
+	// check operations to make sure they are in the right if statements
+
+	if (op == OP_LDUR || op == OP_STUR || op == OP_MOVK || op == OP_MOVZ || op == OP_ADRP
+			|| op == OP_ADD_RI || op == OP_ADDS_RR || op == OP_SUB_RI || 
+			op == OP_SUBS_RR || op == OP_MVN || op == OP_ORR_RR || 
+			op == OP_EOR_RR || op == OP_ANDS_RR || op == OP_LSL ||
+			op == OP_LSR || op == OP_ASR) {
+		// setting dst
+		// this is M, I1, I2, RR, RI
+		*dst = bitfield_u32(insnbits, 0, 5);
+	}
+
+	if (op == OP_LDUR || op == OP_STUR || op == OP_ADDS_RR || op == OP_SUBS_RR
+			|| op == OP_MVN || op == OP_ORR_RR || op == OP_EOR_RR || op == OP_ANDS_RR
+			|| op == OP_ADD_RI || op == OP_SUB_RI || op == OP_LSL || op == OP_LSR
+			|| op == OP_ASR || op == OP_RET) {
+		// setting src1
+		// this is M, RR, RI, B3
+		*src1 = bitfield_u32(insnbits, 5, 5);
+	}
+
+	if (op == OP_ADDS_RR || op == OP_SUBS_RR || op == OP_MVN
+		|| op == OP_ORR_RR || op == OP_EOR_RR || op == OP_ANDS_RR) {
+		// setting src2
+		// this is RR
+		*src2 = bitfield_u32(insnbits, 16, 5);
+	}
  }
  
  /*
@@ -99,4 +217,31 @@
  
  comb_logic_t decode_instr(d_instr_impl_t *in, x_instr_impl_t *out) {
 	// Student TODO
+	d_ctl_sigs_t *D_sigs;
+	generate_DXMW_control(in->op, D_sigs, &(out->X_sigs), &(out->M_sigs), &(out->W_sigs));
+	out->op = in->op;
+	out->seq_succ_PC = in->multipurpose_val.seq_succ_PC;
+
+	decide_alu_op(in->op, &(out->ALU_op));
+
+	// set cond
+	if (in->op == OP_B_COND) {
+		out->cond = bitfield_u32(in->insnbits, 0, 4);
+	}
+
+	extract_immval(in->insnbits, in->op, &(out->val_imm));
+
+	// set val_hw
+	if (in->op == OP_MOVK || in->op == OP_MOVZ) {
+		out->val_hw = bitfield_u32(in->insnbits, 21, 2);
+	}
+
+	// set dst
+	uint8_t* src1;
+	uint8_t* src2;
+	extract_regs(in->insnbits, in->op, src1, src2, &(out->dst));
+
+	regfile(*src1, *src2, out->dst, W_wval, out->W_sigs.w_enable, 
+			&(out->val_a), &(out->val_b));
+
 }
