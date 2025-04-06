@@ -39,6 +39,15 @@ select_PC(uint64_t pred_PC,                  // The predicted PC
   }
   // Modify starting here.
   // Student TODO
+  
+  if (M_opcode == OP_B_COND && !M_cond_val) {
+    *current_PC = seq_succ;
+  } else if (D_opcode == OP_RET) {
+    *current_PC = val_a;
+  } else {
+    *current_PC = pred_PC;
+  }
+
 }
 
 /*
@@ -61,6 +70,23 @@ static comb_logic_t predict_PC(uint64_t current_PC, uint32_t insnbits,
   }
   // Modify starting here.
   // Student TODO
+  *seq_succ = current_PC + 4;
+  opcode_t cmd = itable[insnbits];
+
+  // unconditional branch
+  if (cmd == OP_B) {
+    *predicted_PC = current_PC + bitfield_s64(insnbits, 0, 26);
+  } else if (cmd == OP_B_COND) {
+    *predicted_PC = current_PC + bitfield_s64(insnbits, 5, 19);
+  } else if (cmd == OP_BL) {
+    *predicted_PC = current_PC + bitfield_s64(insnbits, 0, 26);
+  } else if (cmd == OP_RET) {
+    *predicted_PC = guest.proc->GPR[bitfield_u32(insnbits, 5, 5)];
+  } else {
+    *predicted_PC = *seq_succ;
+  }
+  
+  
 }
 
 /*
@@ -73,6 +99,26 @@ static comb_logic_t predict_PC(uint64_t current_PC, uint32_t insnbits,
 
 static void fix_instr_aliases(uint32_t insnbits, opcode_t *op) {
   // Student TODO
+  if (*op == OP_UBFM) {
+    if (((insnbits >> 10) & 63) == 63) {
+      // ubfm -> lsr
+      *op = OP_LSR;
+    } else {
+      // ubfm -> lsl
+      *op = OP_LSL;
+    }
+
+  } else if (*op == OP_CMP_RR) {
+    // cmp -> subs
+    *op = OP_SUBS_RR;
+  } else if (*op == OP_CMN_RR) {
+    // cmn -> adds
+    *op = OP_ADDS_RR;
+
+  } else if (*op == OP_TST_RR) {
+    // test -> ands
+    *op = OP_ANDS_RR;
+  }
 }
 
 /*
@@ -91,9 +137,21 @@ static void fix_instr_aliases(uint32_t insnbits, opcode_t *op) {
 
 comb_logic_t fetch_instr(f_instr_impl_t *in, d_instr_impl_t *out) {
   bool imem_err = 0;
-  uint64_t current_PC;
+  uint64_t current_PC = guest.proc->PC;
   // Student TODO: Comment this line back in and fill in parameters
-  // select_PC();
+ 
+  uint32_t *insnbits;
+  imem(current_PC, insnbits, &imem_err);
+
+  uint64_t *seq_succ;
+  opcode_t op = itable[*insnbits]; 
+  fix_instr_aliases(*insnbits, &op);
+
+
+  predict_PC(current_PC, *insnbits, op, &(in->pred_PC), seq_succ);
+  
+  select_PC(in->pred_PC, D_in->op, X_in->val_a, X_in->seq_succ_PC, M_in->op, M_in->cond_holds,
+              *seq_succ, current_PC);
 
   /*
    * Students: This case is for generating HLT instructions
@@ -105,7 +163,13 @@ comb_logic_t fetch_instr(f_instr_impl_t *in, d_instr_impl_t *out) {
     out->print_op = OP_HLT;
     imem_err = false;
   } else {
-    // Student TODO
+    out->insnbits = *insnbits;
+    out->op = op;
+    if (op == OP_ADRP) {
+      out->multipurpose_val.adrp_val = current_PC;
+    } else {
+      out->multipurpose_val.seq_succ_PC = *seq_succ;
+    }
   }
 
   if (imem_err || out->op == OP_ERROR) {
