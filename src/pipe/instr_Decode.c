@@ -7,6 +7,7 @@
  #include <stdint.h>
  #include <stdbool.h>
  #include <assert.h>
+ #include <stdlib.h>
  #include "instr.h"
  #include "instr_pipeline.h"
  #include "forward.h"
@@ -221,7 +222,7 @@
  comb_logic_t decode_instr(d_instr_impl_t *in, x_instr_impl_t *out) {
 	// Student TODO
 	// DOING NOTHING WITH D_SIGS?
-	d_ctl_sigs_t *D_sigs;
+	d_ctl_sigs_t *D_sigs = malloc(sizeof(d_ctl_sigs_t));
 	generate_DXMW_control(in->op, D_sigs, &(out->X_sigs), &(out->M_sigs), &(out->W_sigs));
 	out->op = in->op;
 	out->seq_succ_PC = in->multipurpose_val.seq_succ_PC;
@@ -241,11 +242,12 @@
 	}
 
 	// set dst
-	uint8_t* src1;
-	uint8_t* src2;
-	extract_regs(in->insnbits, in->op, src1, src2, &(out->dst));
+	uint8_t src1 = XZR_NUM;
+	uint8_t src2 = XZR_NUM;
+	extract_regs(in->insnbits, in->op, &src1, &src2, &(out->dst));
 
-	regfile(*src1, *src2, out->dst, W_wval, out->W_sigs.w_enable, 
+	regfile(src1, src2, out->dst, W_wval, out->W_sigs.w_enable, 
 			&(out->val_a), &(out->val_b));
 
+	free(D_sigs);
 }

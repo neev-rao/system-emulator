@@ -71,7 +71,7 @@ static comb_logic_t predict_PC(uint64_t current_PC, uint32_t insnbits,
   // Modify starting here.
   // Student TODO
   *seq_succ = current_PC + 4;
-  opcode_t cmd = itable[insnbits];
+  opcode_t cmd = itable[bitfield_u32(insnbits, 21, 11)]; 
 
   // unconditional branch
   if (cmd == OP_B) {
@@ -140,19 +140,20 @@ comb_logic_t fetch_instr(f_instr_impl_t *in, d_instr_impl_t *out) {
   uint64_t current_PC = guest.proc->PC;
   // Student TODO: Comment this line back in and fill in parameters
  // set guest -> PC maybe??
-  uint32_t *insnbits;
-  imem(current_PC, insnbits, &imem_err);
+  uint32_t insnbits = 0;
+  imem(current_PC, &insnbits, &imem_err);
 
   uint64_t *seq_succ;
-  opcode_t op = itable[*insnbits]; 
-  fix_instr_aliases(*insnbits, &op);
+  opcode_t op = itable[bitfield_u32(insnbits, 21, 11)]; 
+  fix_instr_aliases(insnbits, &op);
 
 
-  predict_PC(current_PC, *insnbits, op, &(in->pred_PC), seq_succ);
+  predict_PC(current_PC, insnbits, op, &(in->pred_PC), seq_succ);
   
   select_PC(in->pred_PC, D_in->op, X_in->val_a, X_in->seq_succ_PC, M_in->op, M_in->cond_holds,
               *seq_succ, &current_PC);
 
+  guest.proc->PC = current_PC;
   /*
    * Students: This case is for generating HLT instructions
    * to stop the pipeline. Only write your code in the **else** case.
@@ -163,8 +164,9 @@ comb_logic_t fetch_instr(f_instr_impl_t *in, d_instr_impl_t *out) {
     out->print_op = OP_HLT;
     imem_err = false;
   } else {
-    out->insnbits = *insnbits;
+    out->insnbits = insnbits;
     out->op = op;
+    out->print_op = op;
     if (op == OP_ADRP) {
       out->multipurpose_val.adrp_val = current_PC;
     } else {
