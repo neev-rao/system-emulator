@@ -31,5 +31,14 @@
 	*/
  
  comb_logic_t execute_instr(x_instr_impl_t *in, m_instr_impl_t *out) {
-	 // Student TODO
+	// Student TODO 
+	copy_m_ctl_sigs(&(out->M_sigs), &(in->M_sigs));
+	copy_w_ctl_sigs(&(out->W_sigs), &(in->W_sigs));
+	out->val_b = in->val_b;
+	out->dst = in->dst;
+
+	uint64_t val_b = (in->X_sigs.valb_sel == 1) ? in->val_b : in->val_imm;
+	uint64_t val_a = (in->op == OP_BL || in->op == OP_ADRP) ? in->val_a : in->seq_succ_PC;
+ 	alu(val_a, val_b, in->val_hw, in->ALU_op, in->X_sigs.set_flags,
+			in->cond, &(out->val_ex), &(out->cond_holds), &(guest.proc->NZCV));
  }

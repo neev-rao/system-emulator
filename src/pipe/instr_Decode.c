@@ -171,6 +171,9 @@
 							 uint8_t *src2, uint8_t *dst) {
 	// Student TODO
 	// should stur be here?
+	// possible error checking :pray:
+
+	
 	// check operations to make sure they are in the right if statements
 
 	if (op == OP_LDUR || op == OP_STUR || op == OP_MOVK || op == OP_MOVZ || op == OP_ADRP
@@ -217,6 +220,7 @@
  
  comb_logic_t decode_instr(d_instr_impl_t *in, x_instr_impl_t *out) {
 	// Student TODO
+	// DOING NOTHING WITH D_SIGS?
 	d_ctl_sigs_t *D_sigs;
 	generate_DXMW_control(in->op, D_sigs, &(out->X_sigs), &(out->M_sigs), &(out->W_sigs));
 	out->op = in->op;

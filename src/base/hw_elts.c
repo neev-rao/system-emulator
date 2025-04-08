@@ -135,6 +135,8 @@ alu(uint64_t alu_vala, uint64_t alu_valb, uint8_t alu_valhw, alu_op_t ALUop, boo
         case PASS_A_OP:
             *val_e = alu_vala;
             break;
+        default:
+            break;
     }
 
     if (set_flags) {

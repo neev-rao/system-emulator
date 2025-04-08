@@ -139,7 +139,7 @@ comb_logic_t fetch_instr(f_instr_impl_t *in, d_instr_impl_t *out) {
   bool imem_err = 0;
   uint64_t current_PC = guest.proc->PC;
   // Student TODO: Comment this line back in and fill in parameters
- 
+ // set guest -> PC maybe??
   uint32_t *insnbits;
   imem(current_PC, insnbits, &imem_err);
 

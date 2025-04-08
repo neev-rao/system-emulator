@@ -35,4 +35,19 @@ extern comb_logic_t copy_w_ctl_sigs(w_ctl_sigs_t *, w_ctl_sigs_t *);
 
 comb_logic_t memory_instr(m_instr_impl_t *in, w_instr_impl_t *out) {
     // Student TODO
+    copy_w_ctl_sigs(&(out->W_sigs), &(in->W_sigs));
+    out->val_ex = in->val_ex;
+    out->dst = in->dst;
+
+    /*
+    comb_logic_t 
+    dmem(uint64_t dmem_addr, uint64_t dmem_wval, bool dmem_read, bool dmem_write, 
+     uint64_t *dmem_rval, bool *dmem_err)
+     */
+    bool dmem_err = false;
+    dmem(in->val_ex, in->val_b, in->M_sigs.dmem_read, in->M_sigs.dmem_write,
+            &(out->val_mem), &dmem_err);
+    if (dmem_err) {
+        out->status = STAT_ADR;
+    }
 }
