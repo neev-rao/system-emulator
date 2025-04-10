@@ -36,9 +36,13 @@
 	copy_w_ctl_sigs(&(out->W_sigs), &(in->W_sigs));
 	out->val_b = in->val_b;
 	out->dst = in->dst;
+	out->op = in->op;
+	out->print_op = in->print_op;
+	out->status = in->status;
 
-	uint64_t val_b = (in->X_sigs.valb_sel == 1) ? in->val_b : in->val_imm;
-	uint64_t val_a = (in->op == OP_BL || in->op == OP_ADRP) ? in->val_a : in->seq_succ_PC;
+	uint64_t val_b = (in->X_sigs.valb_sel) ? in->val_b : in->val_imm;
+	uint64_t val_a = (in->op == OP_BL || in->op == OP_ADRP) ? in->seq_succ_PC : in->val_a;
+	
  	alu(val_a, val_b, in->val_hw, in->ALU_op, in->X_sigs.set_flags,
 			in->cond, &(out->val_ex), &(out->cond_holds), &(guest.proc->NZCV));
  }

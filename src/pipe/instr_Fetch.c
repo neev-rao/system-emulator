@@ -39,7 +39,6 @@ select_PC(uint64_t pred_PC,                  // The predicted PC
   }
   // Modify starting here.
   // Student TODO
-  
   if (M_opcode == OP_B_COND && !M_cond_val) {
     *current_PC = seq_succ;
   } else if (D_opcode == OP_RET) {
@@ -80,8 +79,6 @@ static comb_logic_t predict_PC(uint64_t current_PC, uint32_t insnbits,
     *predicted_PC = current_PC + bitfield_s64(insnbits, 5, 19);
   } else if (cmd == OP_BL) {
     *predicted_PC = current_PC + bitfield_s64(insnbits, 0, 26);
-  } else if (cmd == OP_RET) {
-    *predicted_PC = guest.proc->GPR[bitfield_u32(insnbits, 5, 5)];
   } else {
     *predicted_PC = *seq_succ;
   }
@@ -139,18 +136,18 @@ comb_logic_t fetch_instr(f_instr_impl_t *in, d_instr_impl_t *out) {
   bool imem_err = 0;
   uint64_t current_PC = guest.proc->PC;
   // Student TODO: Comment this line back in and fill in parameters
- // set guest -> PC maybe??
+  // set guest -> PC maybe??
   uint32_t insnbits = 0;
   imem(current_PC, &insnbits, &imem_err);
-
+  
   uint64_t *seq_succ;
   opcode_t op = itable[bitfield_u32(insnbits, 21, 11)]; 
   fix_instr_aliases(insnbits, &op);
-
-
-  predict_PC(current_PC, insnbits, op, &(in->pred_PC), seq_succ);
   
-  select_PC(in->pred_PC, D_in->op, X_in->val_a, X_in->seq_succ_PC, M_in->op, M_in->cond_holds,
+  
+  predict_PC(current_PC, insnbits, op, &(in->pred_PC), seq_succ);
+
+  select_PC(in->pred_PC, D_in->op, X_out->val_a, X_in->seq_succ_PC, M_in->op, M_in->cond_holds,
               *seq_succ, &current_PC);
 
   guest.proc->PC = current_PC;
@@ -172,6 +169,7 @@ comb_logic_t fetch_instr(f_instr_impl_t *in, d_instr_impl_t *out) {
     } else {
       out->multipurpose_val.seq_succ_PC = *seq_succ;
     }
+
   }
 
   if (imem_err || out->op == OP_ERROR) {

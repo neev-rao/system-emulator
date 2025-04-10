@@ -38,7 +38,9 @@ comb_logic_t memory_instr(m_instr_impl_t *in, w_instr_impl_t *out) {
     copy_w_ctl_sigs(&(out->W_sigs), &(in->W_sigs));
     out->val_ex = in->val_ex;
     out->dst = in->dst;
-
+    out->print_op = in->print_op;
+    out->status = in->status;
+    
     /*
     comb_logic_t 
     dmem(uint64_t dmem_addr, uint64_t dmem_wval, bool dmem_read, bool dmem_write, 

@@ -14,6 +14,7 @@
  #include "machine.h"
  #include "hw_elts.h"
 
+
  #include "pthread.h"
  
  #define SP_NUM 31
@@ -108,7 +109,6 @@
 		case OP_B:
 		case OP_B_COND:
 		case OP_BL:
-		case OP_RET:
 		case OP_ADDS_RR:
 			*ALU_op = PLUS_OP;
 			break;
@@ -144,6 +144,7 @@
 		default:
 			// OP_NOP
 			// OP_HLT
+			// OP_RET
 			*ALU_op = PASS_A_OP;
 	}
  }
@@ -225,7 +226,9 @@
 	d_ctl_sigs_t *D_sigs = malloc(sizeof(d_ctl_sigs_t));
 	generate_DXMW_control(in->op, D_sigs, &(out->X_sigs), &(out->M_sigs), &(out->W_sigs));
 	out->op = in->op;
+	out->print_op = in->print_op;
 	out->seq_succ_PC = in->multipurpose_val.seq_succ_PC;
+	out->status = in->status;
 
 	decide_alu_op(in->op, &(out->ALU_op));
 
@@ -238,15 +241,14 @@
 
 	// set val_hw
 	if (in->op == OP_MOVK || in->op == OP_MOVZ) {
-		out->val_hw = bitfield_u32(in->insnbits, 21, 2);
+		out->val_hw = bitfield_u32(in->insnbits, 21, 2) << 4;
 	}
 
 	// set dst
 	uint8_t src1 = XZR_NUM;
 	uint8_t src2 = XZR_NUM;
 	extract_regs(in->insnbits, in->op, &src1, &src2, &(out->dst));
-
-	regfile(src1, src2, out->dst, W_wval, out->W_sigs.w_enable, 
+	regfile(src1, src2, W_out->dst, W_wval, W_out->W_sigs.w_enable, 
 			&(out->val_a), &(out->val_b));
 
 	free(D_sigs);
