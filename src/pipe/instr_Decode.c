@@ -13,6 +13,7 @@
  #include "forward.h"
  #include "machine.h"
  #include "hw_elts.h"
+ #include <inttypes.h>
 
 
  #include "pthread.h"
@@ -186,10 +187,14 @@
 		// setting dst
 		// this is M, I1, I2, RR, RI
 		*dst = bitfield_u32(insnbits, 0, 5);
-	} 
+	}
+
+	if (op == OP_MOVK) {
+		*src1 = *dst;
+	}
 
 	if (op == OP_LDUR || op == OP_STUR || op == OP_ADDS_RR || op == OP_SUBS_RR
-			|| op == OP_MVN || op == OP_ORR_RR || op == OP_EOR_RR || op == OP_ANDS_RR
+			|| op == OP_ORR_RR || op == OP_EOR_RR || op == OP_ANDS_RR
 			|| op == OP_ADD_RI || op == OP_SUB_RI || op == OP_LSL || op == OP_LSR
 			|| op == OP_ASR || op == OP_RET) {
 		// setting src1
@@ -234,7 +239,15 @@
 	out->status = in->status;
 
 	decide_alu_op(in->op, &(out->ALU_op));
-
+	
+	// seg fault from below
+	// printf("%d \n", in->op);
+	if (in->op = OP_ADRP) {
+		// int64_t immhi = bitfield_s64(in->insnbits, 5, 19);
+		// uint64_t immlo = bitfield_u32(in->insnbits, 29, 2);
+		// out->seq_succ_PC += ((immhi << 2 | immlo) << 12) && ~0xFFF;
+	}
+	
 	// set cond
 	if (in->op == OP_B_COND) {
 		out->cond = bitfield_u32(in->insnbits, 0, 4);
@@ -246,13 +259,22 @@
 	if (in->op == OP_MOVK || in->op == OP_MOVZ) {
 		out->val_hw = bitfield_u32(in->insnbits, 21, 2) << 4;
 	}
+	if (in->op == OP_MVN) {
+		out->val_hw = bitfield_u32(in->insnbits, 22, 2);
+	}
 
 	// set dst
 	uint8_t src1 = XZR_NUM;
 	uint8_t src2 = XZR_NUM;
 	extract_regs(in->insnbits, in->op, &src1, &src2, &(out->dst));
-	regfile(src1, src2, W_out->dst, W_wval, W_out->W_sigs.w_enable, 
-			&(out->val_a), &(out->val_b));
 
+	
+	regfile(src1, src2, W_out->dst, W_wval, W_out->W_sigs.w_enable, 
+		&(out->val_a), &(out->val_b));
+		
+	if (out->dst == XZR_NUM || out->dst == SP_NUM) {
+		out->dst = 0;
+		out->W_sigs.w_enable = false;
+	}
 	free(D_sigs);
 }
