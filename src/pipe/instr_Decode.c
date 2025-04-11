@@ -202,6 +202,10 @@
 		*src1 = bitfield_u32(insnbits, 5, 5);
 	}
 
+	if (op == OP_MOVK) {
+		*src1 = *dst;
+	}
+
 	if (op == OP_ADDS_RR || op == OP_LDUR || op == OP_SUBS_RR || op == OP_MVN
 		|| op == OP_ORR_RR || op == OP_EOR_RR || op == OP_ANDS_RR) {
 		// setting src2
@@ -255,10 +259,15 @@
 
 	extract_immval(in->insnbits, in->op, &(out->val_imm));
 
+	if (in->op == OP_MOVK || in->op == OP_MOVZ) {
+		out->val_hw = bitfield_u32(in->insnbits, 21, 2) << 4;
+	}
+
 	// set val_hw
 	if (in->op == OP_MOVK || in->op == OP_MOVZ) {
 		out->val_hw = bitfield_u32(in->insnbits, 21, 2) << 4;
 	}
+
 	if (in->op == OP_MVN) {
 		out->val_hw = bitfield_u32(in->insnbits, 22, 2);
 	}
@@ -270,11 +279,7 @@
 
 	
 	regfile(src1, src2, W_out->dst, W_wval, W_out->W_sigs.w_enable, 
-		&(out->val_a), &(out->val_b));
-		
-	if (out->dst == XZR_NUM || out->dst == SP_NUM) {
-		out->dst = 0;
-		out->W_sigs.w_enable = false;
-	}
+			&(out->val_a), &(out->val_b));
+
 	free(D_sigs);
 }
