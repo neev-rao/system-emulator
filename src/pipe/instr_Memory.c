@@ -40,15 +40,17 @@ comb_logic_t memory_instr(m_instr_impl_t *in, w_instr_impl_t *out) {
     out->dst = in->dst;
     out->print_op = in->print_op;
     out->status = in->status;
-    
+
     /*
     comb_logic_t 
     dmem(uint64_t dmem_addr, uint64_t dmem_wval, bool dmem_read, bool dmem_write, 
      uint64_t *dmem_rval, bool *dmem_err)
      */
     bool dmem_err = false;
-    dmem(in->val_ex, in->val_b, in->M_sigs.dmem_read, in->M_sigs.dmem_write,
-            &(out->val_mem), &dmem_err);
+    if (in->M_sigs.dmem_write == 1) {
+        dmem(in->val_ex, in->val_b, in->M_sigs.dmem_read, in->M_sigs.dmem_write,
+                &(out->val_mem), &dmem_err);
+    }
     if (dmem_err) {
         out->status = STAT_ADR;
     }

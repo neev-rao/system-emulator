@@ -71,7 +71,6 @@ static comb_logic_t predict_PC(uint64_t current_PC, uint32_t insnbits,
   // Student TODO
   *seq_succ = current_PC + 4;
   opcode_t cmd = itable[bitfield_u32(insnbits, 21, 11)]; 
-
   // unconditional branch
   if (cmd == OP_B) {
     *predicted_PC = current_PC + bitfield_s64(insnbits, 0, 26);
@@ -82,7 +81,6 @@ static comb_logic_t predict_PC(uint64_t current_PC, uint32_t insnbits,
   } else {
     *predicted_PC = *seq_succ;
   }
-  
   
 }
 
@@ -135,23 +133,7 @@ static void fix_instr_aliases(uint32_t insnbits, opcode_t *op) {
 comb_logic_t fetch_instr(f_instr_impl_t *in, d_instr_impl_t *out) {
   bool imem_err = 0;
   uint64_t current_PC = guest.proc->PC;
-  // Student TODO: Comment this line back in and fill in parameters
-  // set guest -> PC maybe??
-  uint32_t insnbits = 0;
-  imem(current_PC, &insnbits, &imem_err);
-  
-  uint64_t *seq_succ;
-  opcode_t op = itable[bitfield_u32(insnbits, 21, 11)]; 
-  fix_instr_aliases(insnbits, &op);
-  
-  
-  predict_PC(current_PC, insnbits, op, &(in->pred_PC), seq_succ);
-  
-  select_PC(in->pred_PC, X_out->op, X_out->val_a, X_out->seq_succ_PC, M_out->op, M_out->cond_holds,
-    *seq_succ, &current_PC);
-    
-  
-  guest.proc->PC = current_PC;
+
   /*
    * Students: This case is for generating HLT instructions
    * to stop the pipeline. Only write your code in the **else** case.
@@ -162,10 +144,21 @@ comb_logic_t fetch_instr(f_instr_impl_t *in, d_instr_impl_t *out) {
     out->print_op = OP_HLT;
     imem_err = false;
   } else {
-    out->insnbits = insnbits;
-    out->op = op;
-    out->print_op = op;
-    if (op == OP_ADRP) {
+    select_PC(in->pred_PC, X_out->op, X_out->val_a, X_out->seq_succ_PC, M_out->op, M_out->cond_holds,
+      M_out->seq_succ_PC, &current_PC);
+
+    imem(current_PC, &(out->insnbits), &imem_err);
+    
+    out->op = itable[bitfield_u32(out->insnbits, 21, 11)]; 
+    out->print_op = out->op;
+    fix_instr_aliases(out->insnbits, &(out->op));
+    
+    
+    uint64_t *seq_succ;
+    predict_PC(current_PC, out->insnbits, out->op, &(in->pred_PC), seq_succ);
+
+    guest.proc->PC = in->pred_PC;
+    if (out->op == OP_ADRP) {
       out->multipurpose_val.adrp_val = current_PC;
     } else {
       out->multipurpose_val.seq_succ_PC = *seq_succ;
