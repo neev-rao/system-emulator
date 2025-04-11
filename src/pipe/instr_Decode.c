@@ -186,7 +186,7 @@
 		// setting dst
 		// this is M, I1, I2, RR, RI
 		*dst = bitfield_u32(insnbits, 0, 5);
-	}
+	} 
 
 	if (op == OP_LDUR || op == OP_STUR || op == OP_ADDS_RR || op == OP_SUBS_RR
 			|| op == OP_MVN || op == OP_ORR_RR || op == OP_EOR_RR || op == OP_ANDS_RR
@@ -197,11 +197,14 @@
 		*src1 = bitfield_u32(insnbits, 5, 5);
 	}
 
-	if (op == OP_ADDS_RR || op == OP_SUBS_RR || op == OP_MVN
+	if (op == OP_ADDS_RR || op == OP_LDUR || op == OP_SUBS_RR || op == OP_MVN
 		|| op == OP_ORR_RR || op == OP_EOR_RR || op == OP_ANDS_RR) {
 		// setting src2
 		// this is RR
 		*src2 = bitfield_u32(insnbits, 16, 5);
+	}
+	if (op == OP_STUR) {
+		*src2 = bitfield_u32(insnbits, 0, 5);
 	}
  }
  
