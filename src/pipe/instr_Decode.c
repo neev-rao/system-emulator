@@ -189,13 +189,17 @@
 	} 
 
 	if (op == OP_LDUR || op == OP_STUR || op == OP_ADDS_RR || op == OP_SUBS_RR
-			|| op == OP_MVN || op == OP_ORR_RR || op == OP_EOR_RR || op == OP_ANDS_RR
+			|| op == OP_ORR_RR || op == OP_EOR_RR || op == OP_ANDS_RR
 			|| op == OP_ADD_RI || op == OP_SUB_RI || op == OP_LSL || op == OP_LSR
 			|| op == OP_ASR || op == OP_RET) {
 		// setting src1
 		// this is M, RR, RI, B3
 		*src1 = bitfield_u32(insnbits, 5, 5);
 	}
+
+	// if (op == OP_MVN) {
+	// 	*src1 = bitfield_u32(insnbits, );
+	// }
 
 	if (op == OP_MOVK) {
 		*src1 = *dst;
@@ -256,7 +260,7 @@
 	}
 
 	if (in->op == OP_MVN) {
-		out->val_hw = bitfield_u32(in->insnbits, 22, 2);
+		out->val_hw = bitfield_s64(in->insnbits, 22, 2);
 	}
 
 	// set dst
