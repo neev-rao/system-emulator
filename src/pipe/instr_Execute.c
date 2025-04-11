@@ -39,6 +39,7 @@
 	out->op = in->op;
 	out->print_op = in->print_op;
 	out->status = in->status;
+	out->seq_succ_PC = in->seq_succ_PC;
 
 	uint64_t val_b = (in->X_sigs.valb_sel) ? in->val_b : in->val_imm;
 	uint64_t val_a = (in->op == OP_BL || in->op == OP_ADRP) ? in->seq_succ_PC : in->val_a;

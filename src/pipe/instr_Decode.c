@@ -79,9 +79,11 @@
 	} else if (op == OP_ADRP) {
 		// I2
 		*imm = bitfield_s64(insnbits, 5, 19);
-	} else if (op == OP_ADD_RI || op == OP_SUB_RI || op == OP_LSL || op == OP_LSR || op == OP_ASR) {
+	} else if (op == OP_ADD_RI || op == OP_SUB_RI || op == OP_LSR || op == OP_ASR) {
 		// RI
 		*imm = bitfield_u32(insnbits, 10, 12);
+	} else if (op == OP_LSL) {
+		*imm = 64 - bitfield_u32(insnbits, 16, 6);
 	} else if (op == OP_B || op == OP_BL) {
 		// B1
 		*imm = bitfield_s64(insnbits, 0, 26);
@@ -107,8 +109,6 @@
 		case OP_LDUR:
 		case OP_STUR:
 		case OP_B:
-		case OP_B_COND:
-		case OP_BL:
 		case OP_ADDS_RR:
 			*ALU_op = PLUS_OP;
 			break;
@@ -143,8 +143,10 @@
 			break;
 		default:
 			// OP_NOP
+			// OP_BL
 			// OP_HLT
 			// OP_RET
+			// OP_B_COND
 			*ALU_op = PASS_A_OP;
 	}
  }
@@ -171,13 +173,7 @@
  
  comb_logic_t extract_regs(uint32_t insnbits, opcode_t op, uint8_t *src1,
 							 uint8_t *src2, uint8_t *dst) {
-	// Student TODO
-	// should stur be here?
-	// possible error checking :pray:
-
 	
-	// check operations to make sure they are in the right if statements
-
 	if (op == OP_LDUR || op == OP_STUR || op == OP_MOVK || op == OP_MOVZ || op == OP_ADRP
 			|| op == OP_ADD_RI || op == OP_ADDS_RR || op == OP_SUB_RI || 
 			op == OP_SUBS_RR || op == OP_MVN || op == OP_ORR_RR || 
@@ -197,15 +193,11 @@
 		*src1 = bitfield_u32(insnbits, 5, 5);
 	}
 
-	// if (op == OP_MVN) {
-	// 	*src1 = bitfield_u32(insnbits, );
-	// }
-
 	if (op == OP_MOVK) {
 		*src1 = *dst;
 	}
 
-	if (op == OP_ADDS_RR || op == OP_LDUR || op == OP_SUBS_RR || op == OP_MVN
+	if (op == OP_ADDS_RR || op == OP_SUBS_RR || op == OP_MVN
 		|| op == OP_ORR_RR || op == OP_EOR_RR || op == OP_ANDS_RR) {
 		// setting src2
 		// this is RR
@@ -242,7 +234,7 @@
 	out->status = in->status;
 
 	decide_alu_op(in->op, &(out->ALU_op));
-
+	
 	// set cond
 	if (in->op == OP_B_COND) {
 		out->cond = bitfield_u32(in->insnbits, 0, 4);
@@ -250,8 +242,16 @@
 
 	extract_immval(in->insnbits, in->op, &(out->val_imm));
 
-	if (in->op == OP_MOVK || in->op == OP_MOVZ) {
-		out->val_hw = bitfield_u32(in->insnbits, 21, 2) << 4;
+	if (in->op == OP_ADRP) {
+		// immhi:immlo:12 zeros
+		// testcases/mem/pipeminus/adrp
+		int64_t immhi = bitfield_s64(in->insnbits, 5, 19);
+		uint64_t immlo = bitfield_u32(in->insnbits, 29, 2) << 12;
+		immhi <<= 14;
+		immhi |= immlo;
+		immhi &= ~0xFFF;
+		out->val_imm = immhi;
+		// printf("%lx", out->val_imm);
 	}
 
 	// set val_hw
@@ -269,9 +269,21 @@
 	extract_regs(in->insnbits, in->op, &src1, &src2, &(out->dst));
 	regfile(src1, src2, W_out->dst, W_wval, W_out->W_sigs.w_enable, 
 			&(out->val_a), &(out->val_b));
-	
-			if (out->dst == XZR_NUM || out->dst == SP_NUM) {
+	if (out->op == OP_MOVK) {
+		uint64_t mask = 0xFFFF;
+		mask <<= out->val_hw;
+		mask = ~mask;
+		out->val_a = out->val_a & mask;
+	}
+	if (out->op == OP_BL) {
+		out->W_sigs.w_enable = true;
+		out->dst = 30;
+	}
+	if (out->dst == XZR_NUM) {
 		out->dst = 0;
+		out->W_sigs.w_enable = false;
+	}
+	if (out->dst == SP_NUM && out->X_sigs.set_flags) {
 		out->W_sigs.w_enable = false;
 	}
 	free(D_sigs);

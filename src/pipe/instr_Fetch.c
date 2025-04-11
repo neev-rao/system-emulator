@@ -73,11 +73,11 @@ static comb_logic_t predict_PC(uint64_t current_PC, uint32_t insnbits,
   opcode_t cmd = itable[bitfield_u32(insnbits, 21, 11)]; 
   // unconditional branch
   if (cmd == OP_B) {
-    *predicted_PC = current_PC + bitfield_s64(insnbits, 0, 26);
+    *predicted_PC = current_PC + (bitfield_s64(insnbits, 0, 26) << 2);
   } else if (cmd == OP_B_COND) {
-    *predicted_PC = current_PC + bitfield_s64(insnbits, 5, 19);
+    *predicted_PC = current_PC + (bitfield_s64(insnbits, 5, 19) << 2);
   } else if (cmd == OP_BL) {
-    *predicted_PC = current_PC + bitfield_s64(insnbits, 0, 26);
+    *predicted_PC = current_PC + (bitfield_s64(insnbits, 0, 26) << 2);
   } else {
     *predicted_PC = *seq_succ;
   }
@@ -146,23 +146,19 @@ comb_logic_t fetch_instr(f_instr_impl_t *in, d_instr_impl_t *out) {
     out->print_op = OP_HLT;
     imem_err = false;
   } else {
-    /// null pointer here
-    
-
     imem(current_PC, &(out->insnbits), &imem_err);
     out->op = itable[bitfield_u32(out->insnbits, 21, 11)]; 
     out->print_op = out->op;
     fix_instr_aliases(out->insnbits, &(out->op));
     
-    uint64_t *seq_succ;
-    predict_PC(current_PC, out->insnbits, out->op, &(in->pred_PC), seq_succ);
+    uint64_t seq_succ = 0;
+    predict_PC(current_PC, out->insnbits, out->op, &(in->pred_PC), &seq_succ);
 
     guest.proc->PC = in->pred_PC;
-    
     if (out->op == OP_ADRP) {
-      out->multipurpose_val.adrp_val = current_PC;
+      out->multipurpose_val.adrp_val = current_PC & ~0xFFF;
     } else {
-      out->multipurpose_val.seq_succ_PC = *seq_succ;
+      out->multipurpose_val.seq_succ_PC = seq_succ;
     }
   }
 
