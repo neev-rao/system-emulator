@@ -133,37 +133,37 @@ static void fix_instr_aliases(uint32_t insnbits, opcode_t *op) {
 comb_logic_t fetch_instr(f_instr_impl_t *in, d_instr_impl_t *out) {
   bool imem_err = 0;
   uint64_t current_PC = guest.proc->PC;
-
   /*
    * Students: This case is for generating HLT instructions
    * to stop the pipeline. Only write your code in the **else** case.
    */
+  select_PC(in->pred_PC, X_out->op, X_out->val_a, X_out->seq_succ_PC, M_out->op, M_out->cond_holds,
+    M_out->seq_succ_PC, &current_PC);
+
   if (!current_PC || F_in->status == STAT_HLT) {
     out->insnbits = 0xD4400000U;
     out->op = OP_HLT;
     out->print_op = OP_HLT;
     imem_err = false;
   } else {
-    select_PC(in->pred_PC, X_out->op, X_out->val_a, X_out->seq_succ_PC, M_out->op, M_out->cond_holds,
-      M_out->seq_succ_PC, &current_PC);
+    /// null pointer here
+    
 
     imem(current_PC, &(out->insnbits), &imem_err);
-    
     out->op = itable[bitfield_u32(out->insnbits, 21, 11)]; 
     out->print_op = out->op;
     fix_instr_aliases(out->insnbits, &(out->op));
-    
     
     uint64_t *seq_succ;
     predict_PC(current_PC, out->insnbits, out->op, &(in->pred_PC), seq_succ);
 
     guest.proc->PC = in->pred_PC;
+    
     if (out->op == OP_ADRP) {
       out->multipurpose_val.adrp_val = current_PC;
     } else {
       out->multipurpose_val.seq_succ_PC = *seq_succ;
     }
-
   }
 
   if (imem_err || out->op == OP_ERROR) {
@@ -176,6 +176,5 @@ comb_logic_t fetch_instr(f_instr_impl_t *in, d_instr_impl_t *out) {
     in->status = STAT_AOK;
   }
   out->status = in->status;
-
   return;
 }

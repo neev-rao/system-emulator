@@ -41,5 +41,4 @@ comb_logic_t wback_instr(w_instr_impl_t *in) {
     } else {
         W_wval = 0;
     }
-    
 }
