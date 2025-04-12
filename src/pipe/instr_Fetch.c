@@ -70,6 +70,7 @@ static comb_logic_t predict_PC(uint64_t current_PC, uint32_t insnbits,
   // Modify starting here.
   // Student TODO
   *seq_succ = current_PC + 4;
+
   opcode_t cmd = itable[bitfield_u32(insnbits, 21, 11)]; 
   // unconditional branch
   if (cmd == OP_B) {
@@ -152,13 +153,11 @@ comb_logic_t fetch_instr(f_instr_impl_t *in, d_instr_impl_t *out) {
     fix_instr_aliases(out->insnbits, &(out->op));
     
     uint64_t seq_succ = 0;
-    predict_PC(current_PC, out->insnbits, out->op, &(in->pred_PC), &seq_succ);
+    
+    predict_PC(current_PC, out->insnbits, out->op, &guest.proc->PC, &out->multipurpose_val.seq_succ_PC);
 
-    guest.proc->PC = in->pred_PC;
     if (out->op == OP_ADRP) {
       out->multipurpose_val.adrp_val = current_PC & ~0xFFF;
-    } else {
-      out->multipurpose_val.seq_succ_PC = seq_succ;
     }
   }
 
