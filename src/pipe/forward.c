@@ -19,6 +19,23 @@ comb_logic_t forward_reg(uint8_t D_src1, uint8_t D_src2, uint8_t X_dst,
                          bool W_w_enable, uint64_t *val_a, uint64_t *val_b) {
 #ifdef PIPE
   //STUDENT TODO
+  if (W_w_enable) {
+    if (D_src1 == W_dst) {
+      *val_a = (W_wval_sel) ? W_val_mem : W_val_ex;
+    }
+    if (D_src2 == W_dst) {
+      *val_b = (W_wval_sel) ? W_val_mem : W_val_ex;
+    }
+  }
+
+  *val_a = (D_src1 == M_dst) ? M_val_ex : *val_a;
+  *val_b = (D_src2 == M_dst) ? M_val_ex : *val_b;
+
+  *val_a = (X_dst == D_src1) ? X_val_ex : *val_a;
+  *val_b = (X_dst == D_src2) ? X_val_ex : *val_b;
+
+  return;
+
 #endif
   return;
 }

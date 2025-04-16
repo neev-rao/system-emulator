@@ -14,7 +14,7 @@
 
 #include "hazard_control.h"
 #include "machine.h"
- 
+
 extern machine_t guest;
 extern mem_status_t dmem_status;
  
@@ -60,7 +60,7 @@ void pipe_control_stage(proc_stage_t stage, bool bubble, bool stall) {
 }
  
 bool check_ret_hazard(opcode_t D_opcode) {
-  return false; 
+  return D_opcode == OP_RET;
 }
  
  #ifdef EC
@@ -75,18 +75,17 @@ bool check_cb_hazard(opcode_t D_opcode, uint64_t D_val_a) {
  
 bool check_mispred_branch_hazard(opcode_t X_opcode, bool X_condval) {
   // Student TODO
-  return false;
+  return (X_opcode == OP_B_COND && !X_condval);
 }
  
 bool check_load_use_hazard(opcode_t D_opcode, uint8_t D_src1, uint8_t D_src2,
                             opcode_t X_opcode, uint8_t X_dst) {
   // Student TODO
-  return false;
+  return X_opcode == OP_LDUR && ((X_dst == D_src1) || (X_dst == D_src2));
 }
  
 bool error(stat_t status) {
-  // Student TODO
-  return false;
+  return status != STAT_AOK && status != STAT_BUB;
 }
  
 comb_logic_t handle_hazards(opcode_t D_opcode, uint8_t D_src1, uint8_t D_src2,
@@ -94,13 +93,75 @@ comb_logic_t handle_hazards(opcode_t D_opcode, uint8_t D_src1, uint8_t D_src2,
                              bool X_condval) {
   /* Students: Change this code */
   // This will need to be updated in week 3, good enough for week 1-2
-
-
 #ifdef PIPE
   //Student TODO WEEK 3
+
+  // make sure this is actually squashing, bubbling, or stalling properly
+  bool retHazard = check_ret_hazard(D_opcode);
+  bool loadHazard = check_load_use_hazard(D_opcode, D_src1, D_src2, X_opcode, X_dst);
+  bool branchHazard = check_mispred_branch_hazard(X_opcode, X_condval);
+
+  bool mError = error(M_out->status);
+  bool wError = error(W_out->status);
+
+  if (retHazard || loadHazard || branchHazard || mError || wError) {
+    if (branchHazard) {
+      pipe_control_stage(S_FETCH, false, false);
+  
+      pipe_control_stage(S_DECODE, true, false);
+      pipe_control_stage(S_EXECUTE, true, false);
+  
+      pipe_control_stage(S_MEMORY, false, false);
+      pipe_control_stage(S_WBACK, false, false);
+  
+    }
+    else if (loadHazard) {
+      pipe_control_stage(S_FETCH, false, true);
+      pipe_control_stage(S_DECODE, false, true);
+      pipe_control_stage(S_EXECUTE, true, false);
+      
+      pipe_control_stage(S_MEMORY, false, false);
+      pipe_control_stage(S_WBACK, false, false);
+    }
+    else if(retHazard) {
+      pipe_control_stage(S_FETCH, false, true);
+      pipe_control_stage(S_DECODE, true, false);
+      
+      pipe_control_stage(S_EXECUTE, false, false);
+      pipe_control_stage(S_MEMORY, false, false);
+      pipe_control_stage(S_WBACK, false, false);
+    }
+    
+    if (mError) {
+      X_in->X_sigs.set_flags = false;
+      pipe_control_stage(S_FETCH, false, false);
+      pipe_control_stage(S_DECODE, false, false);
+      pipe_control_stage(S_EXECUTE, false, false);
+      
+      pipe_control_stage(S_MEMORY, true, false);
+      
+      pipe_control_stage(S_WBACK, false, false);
+    } 
+    if (wError) {
+      pipe_control_stage(S_FETCH, false, true);
+      pipe_control_stage(S_DECODE, false, true);
+      pipe_control_stage(S_EXECUTE, false, true);
+      pipe_control_stage(S_MEMORY, false, true);
+  
+      pipe_control_stage(S_WBACK, false, false);
+    }
+  } else {
+    pipe_control_stage(S_FETCH, false, false);
+    pipe_control_stage(S_DECODE, false, false);
+    pipe_control_stage(S_EXECUTE, false, false);
+    pipe_control_stage(S_MEMORY, false, false);
+    pipe_control_stage(S_WBACK, false, false);  
+  }
+  
+
 #else
-  bool f_stall = F_out->status == STAT_HLT || F_out->status == STAT_INS;
-  pipe_control_stage(S_FETCH, false, f_stall);
+  // bool f_stall = F_out->status == STAT_HLT || F_out->status == STAT_INS;
+  pipe_control_stage(S_FETCH, false, false);
   pipe_control_stage(S_DECODE, false, false);
   pipe_control_stage(S_EXECUTE, false, false);
   pipe_control_stage(S_MEMORY, false, false);

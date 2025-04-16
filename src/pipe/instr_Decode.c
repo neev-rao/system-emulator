@@ -174,6 +174,8 @@
  comb_logic_t extract_regs(uint32_t insnbits, opcode_t op, uint8_t *src1,
 							 uint8_t *src2, uint8_t *dst) {
 	
+	//	fix dst for STUR
+	
 	if (op == OP_LDUR || op == OP_STUR || op == OP_MOVK || op == OP_MOVZ || op == OP_ADRP
 			|| op == OP_ADD_RI || op == OP_ADDS_RR || op == OP_SUB_RI || 
 			op == OP_SUBS_RR || op == OP_MVN || op == OP_ORR_RR || 
@@ -182,7 +184,9 @@
 		// setting dst
 		// this is M, I1, I2, RR, RI
 		*dst = bitfield_u32(insnbits, 0, 5);
-	} 
+	} else {
+		*dst = -1;
+	}
 
 	if (op == OP_LDUR || op == OP_STUR || op == OP_ADDS_RR || op == OP_SUBS_RR
 			|| op == OP_ORR_RR || op == OP_EOR_RR || op == OP_ANDS_RR
@@ -203,9 +207,10 @@
 		// this is RR
 		*src2 = bitfield_u32(insnbits, 16, 5);
 	}
+
 	if (op == OP_STUR) {
 		*src2 = bitfield_u32(insnbits, 0, 5);
-	}
+	} 
  }
  
  /*
@@ -251,7 +256,6 @@
 		immhi |= immlo;
 		immhi &= ~0xFFF;
 		out->val_imm = immhi;
-		// printf("%lx", out->val_imm);
 	}
 
 	// set val_hw
@@ -287,4 +291,8 @@
 		out->W_sigs.w_enable = false;
 	}
 	free(D_sigs);
+
+	forward_reg(src1, src2, X_out->dst, M_out->dst, W_out->dst, M_in->val_ex/*X_val_ex*/, M_out->val_ex, 
+			W_in->val_mem/*M_val_mem*/, W_out->val_ex, W_out->val_mem, M_out->W_sigs.wval_sel, W_out->W_sigs.wval_sel,
+			X_out->W_sigs.w_enable, M_out->W_sigs.w_enable, W_out->W_sigs.w_enable, &(out->val_a), &(out->val_b));
 }
