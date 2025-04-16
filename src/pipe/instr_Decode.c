@@ -273,11 +273,8 @@
 	extract_regs(in->insnbits, in->op, &src1, &src2, &(out->dst));
 	regfile(src1, src2, W_out->dst, W_wval, W_out->W_sigs.w_enable, 
 			&(out->val_a), &(out->val_b));
-	if (out->op == OP_MOVK) {
-		uint64_t mask = 0xFFFF;
-		mask <<= out->val_hw;
-		mask = ~mask;
-		out->val_a = out->val_a & mask;
+	if (out->op == OP_STUR) {
+		out->dst = -1;
 	}
 	if (out->op == OP_BL) {
 		out->W_sigs.w_enable = true;
@@ -295,4 +292,11 @@
 	forward_reg(src1, src2, X_out->dst, M_out->dst, W_out->dst, M_in->val_ex/*X_val_ex*/, M_out->val_ex, 
 			W_in->val_mem/*M_val_mem*/, W_out->val_ex, W_out->val_mem, M_out->W_sigs.wval_sel, W_out->W_sigs.wval_sel,
 			X_out->W_sigs.w_enable, M_out->W_sigs.w_enable, W_out->W_sigs.w_enable, &(out->val_a), &(out->val_b));
+
+	if (out->op == OP_MOVK) {
+		uint64_t mask = 0xFFFF;
+		mask <<= out->val_hw;
+		mask = ~mask;
+		out->val_a = out->val_a & mask;
+	}
 }
