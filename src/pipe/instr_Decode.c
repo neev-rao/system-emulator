@@ -108,7 +108,6 @@
 		case OP_ADRP:
 		case OP_LDUR:
 		case OP_STUR:
-		case OP_B:
 		case OP_ADDS_RR:
 			*ALU_op = PLUS_OP;
 			break;
@@ -147,6 +146,7 @@
 			// OP_HLT
 			// OP_RET
 			// OP_B_COND
+			// OP_B
 			*ALU_op = PASS_A_OP;
 	}
  }
@@ -276,6 +276,16 @@
 	if (out->op == OP_STUR) {
 		out->dst = -1;
 	}
+
+	if (out->op == OP_ORR_RR || out->op == OP_MVN || out->op == OP_ADDS_RR) {
+		if (src1 == 31) { 
+			out->val_a = 0;
+		}
+		if (src2 == 31) {
+			out->val_b = 0;
+		}
+	}
+
 	if (out->op == OP_BL) {
 		out->W_sigs.w_enable = true;
 		out->dst = 30;
@@ -292,15 +302,11 @@
 	forward_reg(src1, src2, X_out->dst, M_out->dst, W_out->dst, M_in->val_ex/*X_val_ex*/, M_out->val_ex, 
 			W_in->val_mem/*M_val_mem*/, W_out->val_ex, W_out->val_mem, M_out->W_sigs.wval_sel, W_out->W_sigs.wval_sel,
 			X_out->W_sigs.w_enable, M_out->W_sigs.w_enable, W_out->W_sigs.w_enable, &(out->val_a), &(out->val_b));
-
+	
 	if (out->op == OP_MOVK) {
 		uint64_t mask = 0xFFFF;
 		mask <<= out->val_hw;
 		mask = ~mask;
 		out->val_a = out->val_a & mask;
-	}
-
-	if (out->op == OP_NOP) {
-		out->dst = -1;
 	}
 }
