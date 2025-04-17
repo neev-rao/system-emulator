@@ -299,4 +299,8 @@
 		mask = ~mask;
 		out->val_a = out->val_a & mask;
 	}
+
+	if (out->op == OP_NOP) {
+		out->dst = -1;
+	}
 }

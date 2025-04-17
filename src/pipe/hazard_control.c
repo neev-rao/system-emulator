@@ -103,8 +103,9 @@ comb_logic_t handle_hazards(opcode_t D_opcode, uint8_t D_src1, uint8_t D_src2,
 
   bool mError = error(M_out->status);
   bool wError = error(W_out->status);
+  bool dError = error(D_out->status);
 
-  if (retHazard || loadHazard || branchHazard || mError || wError) {
+  if (retHazard || loadHazard || branchHazard || mError || wError || dError) {
     if (branchHazard) {
       pipe_control_stage(S_FETCH, false, false);
   
@@ -131,8 +132,13 @@ comb_logic_t handle_hazards(opcode_t D_opcode, uint8_t D_src1, uint8_t D_src2,
       pipe_control_stage(S_MEMORY, false, false);
       pipe_control_stage(S_WBACK, false, false);
     }
-    
-    if (mError) {
+    if(dError) {
+      pipe_control_stage(S_FETCH, false, true);
+      pipe_control_stage(S_DECODE, false, true);
+      pipe_control_stage(S_EXECUTE, false, false);
+      pipe_control_stage(S_MEMORY, false, false);
+      pipe_control_stage(S_WBACK, false, false);
+    } else if (mError) {
       X_in->X_sigs.set_flags = false;
       pipe_control_stage(S_FETCH, false, false);
       pipe_control_stage(S_DECODE, false, false);
@@ -141,8 +147,7 @@ comb_logic_t handle_hazards(opcode_t D_opcode, uint8_t D_src1, uint8_t D_src2,
       pipe_control_stage(S_MEMORY, true, false);
       
       pipe_control_stage(S_WBACK, false, false);
-    } 
-    if (wError) {
+    } else if (wError) {
       pipe_control_stage(S_FETCH, false, true);
       pipe_control_stage(S_DECODE, false, true);
       pipe_control_stage(S_EXECUTE, false, true);
