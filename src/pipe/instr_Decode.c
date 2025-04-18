@@ -277,11 +277,16 @@
 	extract_regs(in->insnbits, in->op, &src1, &src2, &(out->dst));
 	regfile(src1, src2, W_out->dst, W_wval, W_out->W_sigs.w_enable, 
 			&(out->val_a), &(out->val_b));
+
+	if (out->op == OP_ADRP) {
+		out->val_a = guest.proc->PC &= ~0xFFF;
+	}
+
 	if (out->op == OP_STUR) {
 		out->dst = -1;
 	}
 
-	if (out->op == OP_ORR_RR || out->op == OP_MVN || out->op == OP_STUR) {
+	if (out->op == OP_ORR_RR || out->op == OP_MVN || out->op == OP_STUR || out->op == OP_SUBS_RR) {
 		if (src1 == XZR_NUM || src1 == SP_NUM) { 
 			out->val_a = 0;
 		}
