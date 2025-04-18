@@ -162,6 +162,9 @@ alu(uint64_t alu_vala, uint64_t alu_valb, uint8_t alu_valhw, alu_op_t ALUop, boo
             v = c ^ ((((alu_vala << 1) >> 63 == 1 || (temp_b << 1) >> 63 == 1) && (*val_e << 1) >> 63 == 0) ||
                     (((alu_vala << 1) >> 63 == 1 && (temp_b << 1) >> 63 == 1) && (*val_e << 1) >> 63 == 1));
         }
+        if (alu_vala == 0 && alu_valb == 0 && ALUop == MINUS_OP) {
+            c = 1;
+        }
         *nzcv = PACK_CC(n,z,c,v);
     }
     *cond_val = cond_holds(cond, *nzcv);

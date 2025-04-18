@@ -149,8 +149,8 @@ comb_logic_t fetch_instr(f_instr_impl_t *in, d_instr_impl_t *out) {
   } else {
     imem(current_PC, &(out->insnbits), &imem_err);
     out->op = itable[bitfield_u32(out->insnbits, 21, 11)]; 
-    out->print_op = out->op;
     fix_instr_aliases(out->insnbits, &(out->op));
+    out->print_op = out->op;
     
     uint64_t seq_succ = 0;
     

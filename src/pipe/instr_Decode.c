@@ -79,18 +79,22 @@
 	} else if (op == OP_ADRP) {
 		// I2
 		*imm = bitfield_s64(insnbits, 5, 19);
-	} else if (op == OP_ADD_RI || op == OP_SUB_RI || op == OP_LSR || op == OP_ASR) {
+	} else if (op == OP_ADD_RI || op == OP_SUB_RI || op == OP_ASR) {
 		// RI
 		*imm = bitfield_u32(insnbits, 10, 12);
 	} else if (op == OP_LSL) {
 		*imm = 64 - bitfield_u32(insnbits, 16, 6);
-	} else if (op == OP_B || op == OP_BL) {
+	} else if (op == OP_LSR) {
+		*imm = bitfield_u32(insnbits, 16, 6);
+	} else if (/*OP_B possibly*/ op == OP_BL) {
 		// B1
 		*imm = bitfield_s64(insnbits, 0, 26);
-	} else if (op == OP_B_COND) {
-		// B2
-		*imm = bitfield_s64(insnbits, 5, 19);
-	} else {
+	}
+	//  else if (op == OP_B_COND) {
+	// 	// B2
+	// 	*imm = bitfield_s64(insnbits, 5, 19);
+	// } 
+	else {
 		*imm = 0;
 	}
  }
@@ -277,11 +281,11 @@
 		out->dst = -1;
 	}
 
-	if (out->op == OP_ORR_RR || out->op == OP_MVN || out->op == OP_ADDS_RR) {
-		if (src1 == 31) { 
+	if (out->op == OP_ORR_RR || out->op == OP_MVN || out->op == OP_STUR) {
+		if (src1 == XZR_NUM || src1 == SP_NUM) { 
 			out->val_a = 0;
 		}
-		if (src2 == 31) {
+		if (src2 == XZR_NUM || src2 == SP_NUM) {
 			out->val_b = 0;
 		}
 	}
@@ -303,6 +307,15 @@
 			W_in->val_mem/*M_val_mem*/, W_out->val_ex, W_out->val_mem, M_out->W_sigs.wval_sel, W_out->W_sigs.wval_sel,
 			X_out->W_sigs.w_enable, M_out->W_sigs.w_enable, W_out->W_sigs.w_enable, &(out->val_a), &(out->val_b));
 	
+	if (out->op == OP_MVN) {
+		if (src1 == XZR_NUM || src1 == SP_NUM) { 
+			out->val_a = 0;
+		}
+		if (src2 == XZR_NUM || src2 == SP_NUM) {
+			out->val_b = 0;
+		}
+	}
+
 	if (out->op == OP_MOVK) {
 		uint64_t mask = 0xFFFF;
 		mask <<= out->val_hw;

@@ -29,8 +29,12 @@ comb_logic_t forward_reg(uint8_t D_src1, uint8_t D_src2, uint8_t X_dst,
   }
 
   if (M_w_enable) {
-    *val_a = (D_src1 == M_dst) ? M_val_ex : *val_a;
-    *val_b = (D_src2 == M_dst) ? M_val_ex : *val_b;
+    if (D_src1 == M_dst) {
+      *val_a = (M_wval_sel) ? M_val_mem : M_val_ex;
+    }
+    if (D_src2 == M_dst) {
+      *val_b = (M_wval_sel) ? M_val_mem : M_val_ex;
+    }
   }
 
   if (X_w_enable) {
