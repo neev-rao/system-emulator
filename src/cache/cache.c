@@ -161,6 +161,30 @@ cache_line_t *get_line(cache_t *cache, uword_t addr) {
  */
 cache_line_t *select_line(cache_t *cache, uword_t addr) {
     // Student TODO
+    unsigned int S = cache->C / (cache->A * cache->B);
+    unsigned int s = _log(S);
+    unsigned int b = _log(cache->B);
+    unsigned int t = ADDRESS_LENGTH - s - b;
+    uword_t set_index = (addr << t) >> (t + b);
+    cache_set_t* set = (cache_set_t *) ((char*) cache->sets + cache->A * cache->B * set_index);
+
+    cache_line_t* curr_line = set->lines;
+    cache_line_t* best_line = set->lines;
+    uword_t min_lru = set->lines->lru;
+    for (int i = 0; i < cache->A; i++) {
+        if (!curr_line->valid) {
+            return curr_line;
+        }
+
+        if (curr_line->lru < min_lru) {
+            best_line = curr_line;
+            min_lru = curr_line->lru;
+        }
+
+        curr_line = (cache_line_t*) ((char*) curr_line + cache->B);
+    }
+
+    return best_line;
 }
 
 /*  STUDENT TO-DO:
@@ -169,6 +193,18 @@ cache_line_t *select_line(cache_t *cache, uword_t addr) {
  */
 bool check_hit(cache_t *cache, uword_t addr, operation_t operation) {
     // Student TODO
+    cache_line_t* line = get_line(cache, addr);
+
+    if (!line) {
+        return false;
+    }
+
+    line->lru = ++next_lru;
+    if (operation == WRITE) {
+        line->dirty = true;
+    }
+
+    return true;
 }
 
 /*  STUDENT TO-DO:
@@ -178,8 +214,32 @@ bool check_hit(cache_t *cache, uword_t addr, operation_t operation) {
 evicted_line_t *handle_miss(cache_t *cache, uword_t addr, operation_t operation, byte_t *incoming_data) {
     evicted_line_t *evicted_line = malloc(sizeof(evicted_line_t));
     evicted_line->data = (byte_t *) calloc(cache->B, sizeof(byte_t));
+    
+    miss_count++;
+    cache_line_t* line = select_line(cache, addr);
+    if (line->valid && line->dirty) {
+        dirty_eviction_count++;
+        // what do we do with this data that we found if valid and dirty???
+        
+    }
+    if (line->valid && !line->dirty) {
+        clean_eviction_count++;
+    }
 
-    // Student TODO
+    unsigned int S = cache->C / (cache->A * cache->B);
+    unsigned int s = _log(S);
+    unsigned int b = _log(cache->B);
+    uword_t tag = addr >> (s + b);
+    line->tag = tag;
+    line->valid = true;
+    line->lru = ++next_lru;
+
+    if (operation == WRITE) {
+        line->dirty = true;
+        line->data = incoming_data;
+    }
+
+    return evicted_line;
 }
 
 /* STUDENT TO-DO:
@@ -188,6 +248,16 @@ evicted_line_t *handle_miss(cache_t *cache, uword_t addr, operation_t operation,
  */
 void get_word_cache(cache_t *cache, uword_t addr, word_t *dest) {
     // Student TODO
+    cache_line_t* line = get_line(cache, addr);
+    // add lru here possibly
+
+    // assuming little endian
+    word_t data = 0;
+    for (int i = 0; i < 8; i++) {
+        data |= (*(line->data + i) << (8 * i));
+    }
+
+    *dest = data;
 }
 
 /* STUDENT TO-DO:
@@ -196,6 +266,12 @@ void get_word_cache(cache_t *cache, uword_t addr, word_t *dest) {
  */
 void set_word_cache(cache_t *cache, uword_t addr, word_t val) {
     // Student TODO
+    cache_line_t* line = get_line(cache, addr);
+    line->dirty = true;
+    // add lru here possibly
+    for (int i = 0; i < 8; i++) {
+        line->data = (byte_t) ((val >> (i * 8)) & 0xFF);
+    }
 }
 
 /*
