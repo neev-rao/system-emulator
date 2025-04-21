@@ -133,7 +133,26 @@ void free_cache(cache_t *cache) {
  * On miss, returns NULL
  */
 cache_line_t *get_line(cache_t *cache, uword_t addr) {
-    // Student TODO
+    unsigned int S = cache->C / (cache->A * cache->B);
+    unsigned int s = _log(S);
+    unsigned int b = _log(cache->B);
+    unsigned int a = _log(cache->A);
+    unsigned int t = ADDRESS_LENGTH - s - b;
+    
+    uword_t offset = addr << (ADDRESS_LENGTH - b) >> (ADDRESS_LENGTH - b); 
+    uword_t set_index = (addr << t) >> (t + b);
+    uword_t tag = addr >> (s + b);
+
+    // assumption that cache is continuous
+    cache_set_t* set = (cache_set_t *) ((char*) cache->sets + cache->A * cache->B * set_index);
+
+    cache_line_t* line = (cache_line_t*) (((char*) set->lines) + offset * cache->B);
+
+    if (line->valid && line->tag == tag) {
+        return line;
+    }
+
+    return NULL;
 }
 
 /* STUDENT TO-DO:

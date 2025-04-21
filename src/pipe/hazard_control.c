@@ -165,7 +165,6 @@ comb_logic_t handle_hazards(opcode_t D_opcode, uint8_t D_src1, uint8_t D_src2,
   
 
 #else
-  // bool f_stall = F_out->status == STAT_HLT || F_out->status == STAT_INS;
   pipe_control_stage(S_FETCH, false, false);
   pipe_control_stage(S_DECODE, false, false);
   pipe_control_stage(S_EXECUTE, false, false);
