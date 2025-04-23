@@ -136,20 +136,18 @@ cache_line_t *get_line(cache_t *cache, uword_t addr) {
     unsigned int S = cache->C / (cache->A * cache->B);
     unsigned int s = _log(S);
     unsigned int b = _log(cache->B);
-    unsigned int a = _log(cache->A);
     unsigned int t = ADDRESS_LENGTH - s - b;
     
     uword_t offset = addr << (ADDRESS_LENGTH - b) >> (ADDRESS_LENGTH - b); 
     uword_t set_index = (addr << t) >> (t + b);
     uword_t tag = addr >> (s + b);
 
-    // assumption that cache is continuous
-    cache_set_t* set = (cache_set_t *) ((char*) cache->sets + cache->A * cache->B * set_index);
+    cache_set_t set = cache->sets[set_index];
 
-    cache_line_t* line = (cache_line_t*) (((char*) set->lines) + offset * cache->B);
-
-    if (line->valid && line->tag == tag) {
-        return line;
+    for (int i = 0; i < cache->A; i++) {
+        if (set.lines[i].valid && set.lines[i].tag == tag) {
+            return &set.lines[i];
+        }
     }
 
     return NULL;
@@ -166,11 +164,11 @@ cache_line_t *select_line(cache_t *cache, uword_t addr) {
     unsigned int b = _log(cache->B);
     unsigned int t = ADDRESS_LENGTH - s - b;
     uword_t set_index = (addr << t) >> (t + b);
-    cache_set_t* set = (cache_set_t *) ((char*) cache->sets + cache->A * cache->B * set_index);
+    cache_set_t set = cache->sets[set_index];
 
-    cache_line_t* curr_line = set->lines;
-    cache_line_t* best_line = set->lines;
-    uword_t min_lru = set->lines->lru;
+    cache_line_t* curr_line = set.lines;
+    cache_line_t* best_line = set.lines;
+    uword_t min_lru = set.lines->lru;
     for (int i = 0; i < cache->A; i++) {
         if (!curr_line->valid) {
             return curr_line;
@@ -181,9 +179,8 @@ cache_line_t *select_line(cache_t *cache, uword_t addr) {
             min_lru = curr_line->lru;
         }
 
-        curr_line = (cache_line_t*) ((char*) curr_line + cache->B);
+        curr_line = curr_line + 1;
     }
-
     return best_line;
 }
 
@@ -196,8 +193,10 @@ bool check_hit(cache_t *cache, uword_t addr, operation_t operation) {
     cache_line_t* line = get_line(cache, addr);
 
     if (!line) {
+        miss_count++;
         return false;
     }
+    hit_count++;
 
     line->lru = ++next_lru;
     if (operation == WRITE) {
@@ -214,29 +213,44 @@ bool check_hit(cache_t *cache, uword_t addr, operation_t operation) {
 evicted_line_t *handle_miss(cache_t *cache, uword_t addr, operation_t operation, byte_t *incoming_data) {
     evicted_line_t *evicted_line = malloc(sizeof(evicted_line_t));
     evicted_line->data = (byte_t *) calloc(cache->B, sizeof(byte_t));
-    
-    miss_count++;
+
     cache_line_t* line = select_line(cache, addr);
-    if (line->valid && line->dirty) {
-        dirty_eviction_count++;
-        // what do we do with this data that we found if valid and dirty???
-        
-    }
-    if (line->valid && !line->dirty) {
-        clean_eviction_count++;
-    }
 
     unsigned int S = cache->C / (cache->A * cache->B);
     unsigned int s = _log(S);
     unsigned int b = _log(cache->B);
+    unsigned int t = ADDRESS_LENGTH - s - b;
+    uword_t set_index = (addr << t) >> (t + b);
+
+    
+    if (line->valid) {
+        // might need to bring this out
+        evicted_line->data = line->data;
+        evicted_line->addr = (line->tag << (s + b)) | (set_index << b);
+        evicted_line->dirty = line->dirty;
+        evicted_line->valid = line->valid;
+
+        if (line->dirty) {
+            dirty_eviction_count++;
+        } else {
+            clean_eviction_count++;
+        }
+    }
+
+
     uword_t tag = addr >> (s + b);
+
     line->tag = tag;
     line->valid = true;
     line->lru = ++next_lru;
+    line->dirty = false;
+    
+    if (incoming_data) {
+        memcpy(line->data, incoming_data, 8);
+    }
 
     if (operation == WRITE) {
         line->dirty = true;
-        line->data = incoming_data;
     }
 
     return evicted_line;
@@ -249,15 +263,9 @@ evicted_line_t *handle_miss(cache_t *cache, uword_t addr, operation_t operation,
 void get_word_cache(cache_t *cache, uword_t addr, word_t *dest) {
     // Student TODO
     cache_line_t* line = get_line(cache, addr);
-    // add lru here possibly
-
-    // assuming little endian
-    word_t data = 0;
-    for (int i = 0; i < 8; i++) {
-        data |= (*(line->data + i) << (8 * i));
+    if (line) {
+        memcpy(dest, line->data, 8);
     }
-
-    *dest = data;
 }
 
 /* STUDENT TO-DO:
@@ -267,10 +275,9 @@ void get_word_cache(cache_t *cache, uword_t addr, word_t *dest) {
 void set_word_cache(cache_t *cache, uword_t addr, word_t val) {
     // Student TODO
     cache_line_t* line = get_line(cache, addr);
-    line->dirty = true;
-    // add lru here possibly
-    for (int i = 0; i < 8; i++) {
-        line->data = (byte_t) ((val >> (i * 8)) & 0xFF);
+    if (line) {
+        line->dirty = true;
+        memcpy(line->data, &val, 8);
     }
 }
 

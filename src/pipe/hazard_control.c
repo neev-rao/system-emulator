@@ -104,9 +104,16 @@ comb_logic_t handle_hazards(opcode_t D_opcode, uint8_t D_src1, uint8_t D_src2,
   bool mError = error(M_out->status);
   bool wError = error(W_out->status);
   bool dError = error(D_out->status);
+  bool dMemStall = dmem_status == IN_FLIGHT;
 
-  if (retHazard || loadHazard || branchHazard || mError || wError || dError) {
-    if (branchHazard) {
+  if (retHazard || loadHazard || branchHazard || dMemStall || mError || wError || dError) {
+    if(dMemStall) {
+      pipe_control_stage(S_FETCH, false, true);
+      pipe_control_stage(S_DECODE, false, true);
+      pipe_control_stage(S_EXECUTE, false, true);
+      pipe_control_stage(S_MEMORY, false, true);
+      pipe_control_stage(S_WBACK, false, true);
+    } else if (branchHazard) {
       pipe_control_stage(S_FETCH, false, false);
   
       pipe_control_stage(S_DECODE, true, false);
