@@ -224,8 +224,7 @@ evicted_line_t *handle_miss(cache_t *cache, uword_t addr, operation_t operation,
 
     
     if (line->valid) {
-        // might need to bring this out
-        evicted_line->data = line->data;
+        memcpy(evicted_line->data, line->data, cache->B);
         evicted_line->addr = (line->tag << (s + b)) | (set_index << b);
         evicted_line->dirty = line->dirty;
         evicted_line->valid = line->valid;
