@@ -245,7 +245,7 @@ evicted_line_t *handle_miss(cache_t *cache, uword_t addr, operation_t operation,
     line->dirty = false;
     
     if (incoming_data) {
-        memcpy(line->data, incoming_data, 8);
+        memcpy(line->data, incoming_data, cache->B);
     }
 
     if (operation == WRITE) {
