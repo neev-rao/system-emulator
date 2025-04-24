@@ -262,9 +262,13 @@ evicted_line_t *handle_miss(cache_t *cache, uword_t addr, operation_t operation,
 void get_word_cache(cache_t *cache, uword_t addr, word_t *dest) {
     // Student TODO
     cache_line_t* line = get_line(cache, addr);
-    if (line) {
-        memcpy(dest, line->data, 8);
+    uword_t val = 0;
+    unsigned int b = _log(cache->B);
+    uword_t offset = addr << (ADDRESS_LENGTH - b) >> (ADDRESS_LENGTH - b); 
+    for (int i = 0; i < 8; i++) {
+        val |= ((line->data[i + offset])) << (i * 8);
     }
+    *dest = val;
 }
 
 /* STUDENT TO-DO:
@@ -274,9 +278,11 @@ void get_word_cache(cache_t *cache, uword_t addr, word_t *dest) {
 void set_word_cache(cache_t *cache, uword_t addr, word_t val) {
     // Student TODO
     cache_line_t* line = get_line(cache, addr);
-    if (line) {
-        line->dirty = true;
-        memcpy(line->data, &val, 8);
+    unsigned int b = _log(cache->B);
+    uword_t offset = addr << (ADDRESS_LENGTH - b) >> (ADDRESS_LENGTH - b); 
+    for (int i = 0; i < 8; i++) {
+        line->data[i + offset] = val & ((i << 8) - 1);
+        val = val >> 8;
     }
 }
 
